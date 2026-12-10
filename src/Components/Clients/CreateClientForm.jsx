@@ -56,7 +56,8 @@ const CURRENCY_MAP = {
   GBP: [4],
 };
 
-const getLanguageIds = (language) => LANGUAGE_MAP[language] || [1];
+const getLanguageIds = (languages) =>
+  languages.flatMap((language) => LANGUAGE_MAP[language] || []);
 const getCurrencyIds = (currency) => CURRENCY_MAP[currency] || [1];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -141,12 +142,22 @@ const CreateClientForm = () => {
     Email: '',
     password: '',
     Confirm_Password: '',
-    language: 'French',
+    language: ['French'],
     currency: 'XOF',
   });
 
   const update = (key, value) =>
     setForm((prev) => ({ ...prev, [key]: value }));
+
+  const toggleLanguage = (language) => {
+    update(
+      'language',
+      form.language.includes(language)
+        ? form.language.filter((selected) => selected !== language)
+        : [...form.language, language]
+    );
+    markTouched('language');
+  };
 
   const markTouched = (key) =>
     setTouched((prev) => ({ ...prev, [key]: true }));
@@ -268,7 +279,7 @@ const CreateClientForm = () => {
     }
 
     // Language
-    if (!form.language) {
+    if (form.language.length === 0) {
       e.language = t(
         'createClient.validation.languageRequired',
         'Language is required'
@@ -582,21 +593,33 @@ const CreateClientForm = () => {
             required
             error={errorFor('language')}
           >
-            <select
-              value={form.language}
-              onChange={(e) => update('language', e.target.value)}
-              onBlur={() => markTouched('language')}
-              disabled={isSubmitting}
-              className={`w-full px-5 py-3 border rounded text-base text-black/80 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60 bg-white ${
+            <div
+              role="group"
+              aria-label={t(
+                'createClient.fields.language',
+                'Preferred Language'
+              )}
+              className={`flex flex-wrap gap-3 p-3 border rounded bg-white ${
                 errorFor('language') ? 'border-red-400' : 'border-black/50'
               }`}
             >
               {Object.keys(LANGUAGE_MAP).map((lang) => (
-                <option key={lang} value={lang}>
+                <label
+                  key={lang}
+                  className="flex items-center gap-2 text-base text-black/80 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    value={lang}
+                    checked={form.language.includes(lang)}
+                    onChange={() => toggleLanguage(lang)}
+                    disabled={isSubmitting}
+                    className="h-4 w-4 accent-purple-700"
+                  />
                   {lang}
-                </option>
+                </label>
               ))}
-            </select>
+            </div>
           </Field>
 
           {/* Currency */}
