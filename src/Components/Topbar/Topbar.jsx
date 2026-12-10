@@ -1,6 +1,6 @@
 // src/Components/Topbar/Topbar.jsx
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Search,
   Menu,
@@ -8,9 +8,7 @@ import {
   ChevronDown,
   User,
   X,
-  AlertTriangle,
   CreditCard,
-  Wifi,
   CheckCircle,
   Settings,
   HelpCircle,
@@ -34,7 +32,11 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useAppSelector, useAppDispatch } from '../../Store/hooks';
-import { authService, searchService } from '../../Services/apiService';
+import {
+  authService,
+  notificationService,
+  searchService,
+} from '../../Services/apiService';
 import {
   getFullName,
   getRoleName,
@@ -123,6 +125,12 @@ const getSearchResultDestination = (result) => {
   return null;
 };
 
+const formatNotificationTime = (value) => {
+  if (value === null || value === undefined || value === '') return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+};
+
 const Topbar = ({ onMenuClick }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -133,10 +141,35 @@ const Topbar = ({ onMenuClick }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [notificationsError, setNotificationsError] = useState('');
 
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+
+  const loadNotifications = useCallback(async () => {
+    setNotificationsLoading(true);
+    setNotificationsError('');
+    try {
+      const inbox = await notificationService.getAdminInbox();
+      setNotifications(inbox);
+    } catch (error) {
+      console.error('Admin inbox fetch error:', error);
+      setNotificationsError(
+        error?.response?.data?.message ||
+          error?.message ||
+          'Failed to load notifications.'
+      );
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
 
   useEffect(() => {
     const query = searchQuery.trim();
@@ -202,37 +235,6 @@ const Topbar = ({ onMenuClick }) => {
     joined: formatDate(reduxUser?.OnboardingDate),
     avatar: getAvatar(reduxUser, porfileImg),
   };
-
-  // ---------- Mock notifications ----------
-  const notifications = [
-    {
-      id: 1,
-      title: 'Subscription Renewal Due Soon',
-      desc: 'Downtown Bistro - 6 Months Plan renewing on June 30, 2026',
-      tag: 'MEDIUM',
-      time: '4 minutes ago',
-      icon: CreditCard,
-      color: 'bg-blue-100 text-blue-600',
-    },
-    {
-      id: 2,
-      title: 'Device Offline Alert',
-      desc: 'POS Terminal at Harbor Grill has been offline for 24 hours',
-      tag: 'HIGH',
-      time: '10 minutes ago',
-      icon: Wifi,
-      color: 'bg-red-100 text-red-600',
-    },
-    {
-      id: 3,
-      title: 'Critical Stock Alert',
-      desc: 'Fresh Salmon stock critically low at Downtown Bistro',
-      tag: 'CRITICAL',
-      time: '45 minutes ago',
-      icon: AlertTriangle,
-      color: 'bg-red-100 text-red-600',
-    },
-  ];
 
   const getTagStyle = (tag) => {
     switch (tag) {
@@ -543,11 +545,14 @@ const Topbar = ({ onMenuClick }) => {
               <button
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                 onClick={() => setIsNotificationOpen(true)}
+                aria-label="Open notifications"
               >
                 <Bell className="w-5 h-5 text-gray-700" />
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-medium">
-                  {notifications.length}
-                </span>
+                {notifications.length > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-medium">
+                    {notifications.length > 99 ? '99+' : notifications.length}
+                  </span>
+                )}
               </button>
             </div>
 
@@ -715,23 +720,42 @@ const Topbar = ({ onMenuClick }) => {
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {notifications.length === 0 ? (
+              {notificationsLoading ? (
+                <div className="flex items-center justify-center py-16 text-gray-400">
+                  <LoaderCircle className="w-5 h-5 animate-spin" />
+                  <span className="ml-2 text-sm">Loading notifications...</span>
+                </div>
+              ) : notificationsError ? (
+                <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
+                  <p className="text-sm text-red-600">{notificationsError}</p>
+                  <button
+                    type="button"
+                    onClick={loadNotifications}
+                    className="text-sm font-medium text-purple-600 hover:text-purple-800"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-gray-400 gap-2">
                   <Bell className="w-8 h-8 text-gray-300" />
                   <p className="text-sm">No notifications</p>
                 </div>
               ) : (
                 notifications.map((notif) => {
-                  const IconComponent = notif.icon;
                   return (
                     <div
                       key={notif.id}
                       className="flex items-start gap-4 p-4 bg-white border border-gray-100 rounded-xl hover:shadow-md transition-shadow cursor-pointer group"
                     >
                       <div
-                        className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${notif.color}`}
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                          ['CRITICAL', 'HIGH'].includes(notif.priority)
+                            ? 'bg-red-100 text-red-600'
+                            : 'bg-purple-100 text-purple-600'
+                        }`}
                       >
-                        <IconComponent className="w-5 h-5" />
+                        <Bell className="w-5 h-5" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
@@ -739,21 +763,32 @@ const Topbar = ({ onMenuClick }) => {
                             {notif.title}
                           </h3>
                           <span className="text-[10px] text-gray-400 whitespace-nowrap mt-0.5">
-                            {notif.time}
+                            {formatNotificationTime(notif.createdAt)}
                           </span>
                         </div>
                         <p className="text-xs text-gray-500 mt-1 leading-relaxed line-clamp-2">
-                          {notif.desc}
+                          {notif.description || '—'}
                         </p>
                         <div className="flex items-center justify-between mt-2">
-                          <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${getTagStyle(
-                              notif.tag
-                            )}`}
+                          {notif.priority ? (
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${getTagStyle(
+                                notif.priority
+                              )}`}
+                            >
+                              {notif.priority}
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsNotificationOpen(false);
+                              navigate('/notifications');
+                            }}
+                            className="text-xs font-medium text-purple-600 hover:text-purple-800 opacity-0 group-hover:opacity-100 transition-opacity"
                           >
-                            {notif.tag}
-                          </span>
-                          <button className="text-xs font-medium text-purple-600 hover:text-purple-800 opacity-0 group-hover:opacity-100 transition-opacity">
                             View Details
                           </button>
                         </div>

@@ -27,6 +27,10 @@ export const ENDPOINTS = {
   ADMIN: {
     SEARCH: '/api/v1/admin/search',
 
+    NOTIFICATIONS: {
+      INBOX: '/master/notifications_map_employee/inbox',
+    },
+
     ACCOUNT_SETTINGS: {
       DATE_TIME: '/api/v1/admin/account-settings/date-time',
       PROFILE: '/api/v1/user/getbyauth',

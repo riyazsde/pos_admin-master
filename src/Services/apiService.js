@@ -5,6 +5,7 @@ import { clearAuth } from '../utils/authStorage';
 import { store } from '../Store/store';
 import { loginSuccess, logoutSuccess } from '../Store/Features/auth/authSlice';
 import { getToken } from '../utils/authStorage';
+import { normalizeAdminInbox } from './notificationData';
 
 /* ------------------------------------------------------------------ */
 /*  NORMALIZER HELPERS                                                 */
@@ -606,6 +607,13 @@ export const searchService = {
     }
 
     throw new Error('Search response did not contain a results list');
+  },
+};
+
+export const notificationService = {
+  getAdminInbox: async () => {
+    const response = await apiClient.get(ENDPOINTS.ADMIN.NOTIFICATIONS.INBOX);
+    return normalizeAdminInbox(response.data);
   },
 };
 

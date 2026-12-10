@@ -34,11 +34,15 @@ const formatAmount = (value) => {
   return Number.isFinite(amount) ? amount.toLocaleString('en-US') : '—';
 };
 
-const formatCurrency = (value) => {
+const formatCurrency = (value, currency = 'USD') => {
   if (value === null || value === undefined || value === '') return '—';
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? `$${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+    ? new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 2,
+      }).format(amount)
     : '—';
 };
 
@@ -115,7 +119,7 @@ const SubscriptionDetails = ({ subscription, onBack }) => {
           <div className="text-right">
             <span className="text-xs font-medium text-white/70 uppercase tracking-wider">Monthly Contract Amount</span>
             <div className="text-3xl font-bold mt-1">
-              {formatCurrency(currentPlan.price)}
+              {formatCurrency(currentPlan.price, details.currency)}
             </div>
           </div>
         </div>
@@ -184,12 +188,12 @@ const SubscriptionDetails = ({ subscription, onBack }) => {
           Early Termination Fee Estimate
         </h3>
         <p className="text-sm text-gray-600">
-          Calculation base: {formatCurrency(currentPlan.price)} per month
+          Calculation base: {formatCurrency(currentPlan.price, details.currency)} per month
         </p>
         <p className="mt-1 text-sm font-medium text-gray-800">
           {currentPlan.price === null
             ? 'Estimate unavailable: monthly contract amount is missing.'
-            : `${formatCurrency(currentPlan.price)} × ${ETF_CONTRACT_MONTHS} months × ${ETF_PERCENTAGE}% = ${formatCurrency(earlyTerminationFee)}`}
+            : `${formatCurrency(currentPlan.price, details.currency)} × ${ETF_CONTRACT_MONTHS} months × ${ETF_PERCENTAGE}% = ${formatCurrency(earlyTerminationFee, details.currency)}`}
         </p>
       </div>
 

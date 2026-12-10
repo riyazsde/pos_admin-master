@@ -10,14 +10,19 @@ import { useTranslation } from 'react-i18next';
 import SubscriptionPlans from '../SubscriptionTable/SubscriptionPlans';
 import CreateSubscriptionForm from '../SubscriptionTable/CreateSubscriptionForm';
 import SubscriptionDetails from '../SubscriptionTable/SubscriptionDetails';
-import { findSubscriptionById } from './subscriptionDetailsData';
+import {
+  findClientIdByBusinessName,
+  findClientIdByOwnerUserId,
+  findSubscriptionById,
+  getSubscriptionClientId,
+} from './subscriptionDetailsData';
 
 import { useAppSelector, useAppDispatch } from '../../Store/hooks';
 import {
   setSubscriptionHistoryData,
   setSubscriptionHistoryLoading,
 } from '../../Store/Features/subscriptions/subscriptionsSlice';
-import { subscriptionService } from '../../Services/apiService';
+import { clientService, subscriptionService } from '../../Services/apiService';
 
 // ---------------------------------------------------------------------------
 // Table Row (unchanged)
@@ -98,7 +103,10 @@ const TableRow = ({ sub, index, onViewMore, t, i18n }) => {
 const SubscriptionTable = () => {
   const [currentView, setCurrentView] = useState('list');
   const [selectedSubscriptionId, setSelectedSubscriptionId] = useState(null);
+  const [selectedClientDetails, setSelectedClientDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
+  const detailsRequestRef = useRef(0);
 
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -113,6 +121,9 @@ const SubscriptionTable = () => {
     subscriptionHistory,
     selectedSubscriptionId
   );
+  const subscriptionDetails = selectedClientDetails
+    ? { ...selectedSubscription, ...selectedClientDetails }
+    : null;
 
   // ✅ REMOVE the hasFetched guard so we refetch on every mount / view switch
   useEffect(() => {
@@ -135,6 +146,73 @@ const SubscriptionTable = () => {
 
     fetchHistory();
   }, [dispatch, t, currentView]);
+
+  const handleViewMore = async (subscription) => {
+    if (
+      subscription.Subscription_id === null ||
+      subscription.Subscription_id === undefined
+    ) {
+      toast.error('Unable to open subscription because it has no ID.');
+      return;
+    }
+
+    let clientId = getSubscriptionClientId(subscription);
+    const requestId = detailsRequestRef.current + 1;
+    detailsRequestRef.current = requestId;
+    setSelectedSubscriptionId(subscription.Subscription_id);
+    setSelectedClientDetails(null);
+    setDetailsLoading(true);
+    setCurrentView('details');
+
+    try {
+      if (clientId === null) {
+        const { data: clients } = await clientService.getAllClients('all');
+        clientId = findClientIdByOwnerUserId(
+          clients,
+          subscription.Restaurant_User_id
+        );
+        const businessNames = [
+          subscription.Business_Name,
+          subscription.Display_Name,
+          subscription.Client?.Business_Name,
+          subscription.Client?.Display_Name,
+          subscription.Client_id?.Business_Name,
+          subscription.Client_id?.Display_Name,
+        ];
+        clientId =
+          clientId ?? findClientIdByBusinessName(clients, businessNames);
+        if (clientId === null) {
+          throw new Error(
+            'Could not resolve a unique numeric client ID for this subscription.'
+          );
+        }
+      }
+
+      const clientDetails = await clientService.getClientById(clientId);
+      if (!clientDetails) {
+        throw new Error('Client details were not returned by the server.');
+      }
+      if (detailsRequestRef.current === requestId) {
+        setSelectedClientDetails(clientDetails);
+      }
+    } catch (error) {
+      console.error('Subscription client details fetch error:', error);
+      if (detailsRequestRef.current === requestId) {
+        setSelectedSubscriptionId(null);
+        setCurrentView('list');
+        toast.error('Failed to load subscription details', {
+          description:
+            error?.response?.data?.message ||
+            error?.message ||
+            t('common.error'),
+        });
+      }
+    } finally {
+      if (detailsRequestRef.current === requestId) {
+        setDetailsLoading(false);
+      }
+    }
+  };
 
   // ---------------------------------------------------------------------
   // View: PLANS
@@ -176,13 +254,39 @@ const SubscriptionTable = () => {
   // ---------------------------------------------------------------------
   // View: DETAILS
   // ---------------------------------------------------------------------
-  if (currentView === 'details' && selectedSubscription) {
+  if (currentView === 'details' && detailsLoading) {
+    return (
+      <div className="p-4 lg:p-6 bg-gray-50 min-h-screen font-poppins">
+        <button
+          onClick={() => {
+            detailsRequestRef.current += 1;
+            setSelectedSubscriptionId(null);
+            setSelectedClientDetails(null);
+            setDetailsLoading(false);
+            setCurrentView('list');
+          }}
+          className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition-colors"
+          aria-label="Go back"
+        >
+          <ArrowLeft className="w-4 h-4 text-gray-600" />
+        </button>
+        <div className="flex items-center justify-center gap-3 py-20 text-gray-500">
+          <Loader2 className="w-5 h-5 animate-spin text-purple-500" />
+          <span>Loading subscription details...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (currentView === 'details' && selectedSubscription && subscriptionDetails) {
     return (
       <SubscriptionDetails
         key={String(selectedSubscription.Subscription_id)}
-        subscription={selectedSubscription}
+        subscription={subscriptionDetails}
         onBack={() => {
+          detailsRequestRef.current += 1;
           setSelectedSubscriptionId(null);
+          setSelectedClientDetails(null);
           setCurrentView('list');
         }}
       />
@@ -274,19 +378,7 @@ const SubscriptionTable = () => {
                 index={index}
                 t={t}
                 i18n={i18n}
-                onViewMore={(s) => {
-                  if (
-                    s.Subscription_id === null ||
-                    s.Subscription_id === undefined
-                  ) {
-                    toast.error(
-                      'Unable to open subscription because it has no ID.'
-                    );
-                    return;
-                  }
-                  setSelectedSubscriptionId(s.Subscription_id);
-                  setCurrentView('details');
-                }}
+                onViewMore={handleViewMore}
               />
             ))}
           </div>

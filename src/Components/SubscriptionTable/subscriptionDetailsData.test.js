@@ -2,11 +2,117 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   calculateEarlyTerminationFee,
+  findClientIdByBusinessName,
+  findClientIdByOwnerUserId,
   findSubscriptionById,
+  getSubscriptionClientId,
   getSubscriptionDetailsData,
 } from './subscriptionDetailsData.js';
 
 describe('subscription detail context', () => {
+  it('uses the client API subscription shape for billing details', () => {
+    const details = getSubscriptionDetailsData({
+      Clients_id: 123,
+      Business_Name: 'Ayesha Restaurant',
+      AccountSubscriptionDetails: { SubscriptionStatus: 'Active' },
+      SubscriptionDetails: {
+        CurrentPlan: {
+          Admin_Plan_id: 7,
+          PlanName: 'Pro + HW',
+          Subscription_Type: 'SaaS + Hardware',
+          Price: 69.99,
+        },
+        PurchaseDate: '2026-12-10T09:00:00.000Z',
+        RenewalDate: '2028-12-09T09:00:00.000Z',
+        NoOfRenewals: 0,
+        AutoRenew: true,
+        IsActive: true,
+        IsDemo: false,
+        PaymentStatus: 'Paid',
+        PaymentMethod: 'Stripe',
+        Currency: 'USD',
+      },
+    });
+
+    assert.equal(details.businessName, 'Ayesha Restaurant');
+    assert.equal(details.planName, 'Pro + HW');
+    assert.equal(details.planType, 'SaaS + Hardware');
+    assert.equal(details.contractMonthlyAmount, 69.99);
+    assert.equal(details.purchaseDate, '2026-12-10T09:00:00.000Z');
+    assert.equal(details.renewalDate, '2028-12-09T09:00:00.000Z');
+    assert.equal(details.renewalCount, 0);
+    assert.equal(details.contractStatus, 'Active');
+    assert.equal(details.paymentStatus, 'Paid');
+    assert.equal(details.paymentMethod, 'Stripe');
+    assert.equal(details.currency, 'USD');
+  });
+
+  it('resolves a numeric client ID from subscription history records', () => {
+    assert.equal(getSubscriptionClientId({ Client_id: 123 }), 123);
+    assert.equal(
+      getSubscriptionClientId({ Client_id: { Clients_id: '456' } }),
+      456
+    );
+    assert.equal(getSubscriptionClientId({ Client_id: 'not-a-client-id' }), null);
+  });
+
+  it('resolves the client ID by an exact unique business-name match when absent', () => {
+    const clients = [
+      { Clients_id: 123, Business_Name: 'Ayesha Restaurant' },
+      { Clients_id: 456, Business_Name: 'Other Restaurant' },
+    ];
+
+    assert.equal(
+      findClientIdByBusinessName(clients, '  AYESHA RESTAURANT '),
+      123
+    );
+    assert.equal(
+      findClientIdByBusinessName(
+        [{ Clients_id: 789, Display_Name: 'Ayesha Restaurant' }],
+        'Ayesha Restaurant'
+      ),
+      789
+    );
+    assert.equal(
+      findClientIdByBusinessName(
+        [
+          {
+            Clients_id: 321,
+            Business_Name: 'Legal Entity Name',
+            Display_Name: 'Ayesha Restaurant',
+          },
+        ],
+        ['Ayesha Restaurant']
+      ),
+      321
+    );
+    assert.equal(
+      findClientIdByBusinessName(
+        [...clients, { Clients_id: 789, Business_Name: 'Ayesha Restaurant' }],
+        'Ayesha Restaurant'
+      ),
+      null
+    );
+  });
+
+  it('resolves the client ID from the subscription owner user ID', () => {
+    const clients = [
+      { Clients_id: 14, Owner_User_id: 18 },
+      { Clients_id: 15, Owner_User_id: 19 },
+    ];
+
+    assert.equal(findClientIdByOwnerUserId(clients, 18), 14);
+    assert.equal(findClientIdByOwnerUserId(clients, '19'), 15);
+    assert.equal(findClientIdByOwnerUserId(clients, 20), null);
+    assert.equal(
+      findClientIdByOwnerUserId(
+        [...clients, { Clients_id: 16, Owner_User_id: 18 }],
+        18
+      ),
+      null
+    );
+  });
+
   it('derives customer, plan, and payment context from the selected record', () => {
     const details = getSubscriptionDetailsData({
       Business_Name: 'HARI Bars',
