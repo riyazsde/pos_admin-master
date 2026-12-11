@@ -15,67 +15,6 @@ export const findSubscriptionById = (subscriptions, subscriptionId) => {
   );
 };
 
-const getNumericId = (value) => {
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-};
-
-export const getSubscriptionClientId = (subscription) => {
-  const candidates = [
-    subscription?.Clients_id,
-    subscription?.Client_id?.Clients_id,
-    subscription?.Client_id,
-    subscription?.Client_Id?.Clients_id,
-    subscription?.Client_Id,
-    subscription?.ClientId,
-    subscription?.Client?.Clients_id,
-  ];
-
-  return candidates.map(getNumericId).find((id) => id !== null) ?? null;
-};
-
-export const findClientIdByOwnerUserId = (clients, restaurantUserId) => {
-  const ownerUserId = getNumericId(restaurantUserId);
-  if (ownerUserId === null || !Array.isArray(clients)) return null;
-
-  const matchingIds = clients
-    .filter((client) => getNumericId(client?.Owner_User_id) === ownerUserId)
-    .map((client) => getNumericId(client?.Clients_id))
-    .filter((id) => id !== null);
-
-  return matchingIds.length === 1 ? matchingIds[0] : null;
-};
-
-export const findClientIdByBusinessName = (clients, businessName) => {
-  const names = Array.isArray(businessName) ? businessName : [businessName];
-  const normalizedNames = new Set(
-    names
-      .filter((name) => name !== null && name !== undefined)
-      .map((name) => String(name).trim().toLocaleLowerCase())
-      .filter(Boolean)
-  );
-  if (normalizedNames.size === 0 || !Array.isArray(clients)) return null;
-
-  const matchingIds = clients
-    .filter((client) => {
-      const clientNames = [
-        client?.Business_Name,
-        client?.Display_Name,
-        client?.About?.Business_Name,
-        client?.About?.Display_Name,
-      ];
-      return clientNames.some(
-        (name) =>
-          name &&
-          normalizedNames.has(String(name).trim().toLocaleLowerCase())
-      );
-    })
-    .map((client) => getNumericId(client?.Clients_id))
-    .filter((id) => id !== null);
-
-  return matchingIds.length === 1 ? matchingIds[0] : null;
-};
-
 export const calculateEarlyTerminationFee = (
   monthlyAmount,
   contractMonths,
