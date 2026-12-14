@@ -16,6 +16,7 @@ import CreateClientForm from '../../Components/Clients/CreateClientForm';
 import ClientDetails from '../../Components/Clients/ClientDetails';
 import SubscriptionManagement from '../../Components/Clients/SubscriptionManagement';
 import SubscriptionTable from '../../Components/SubscriptionTable/SubscriptionTable';
+import Newsletter from '../../Components/Newsletter/Newsletter';
 import Report from '../Report/Report';
 import AuditLogTable from '../../Components/Audits/AuditLogTable';
 import SupportsPage from '../SupportsPage/SupportsPage';
@@ -58,6 +59,7 @@ const AppRoutes = () => {
         <Route path="/client-details" element={<ProtectedRoute><ClientDetails /></ProtectedRoute>} />
         <Route path="/renew-management" element={<ProtectedRoute><SubscriptionManagement /></ProtectedRoute>} />
         <Route path="/subscription-list" element={<ProtectedRoute><SubscriptionTable /></ProtectedRoute>} />
+        <Route path="/newsletter" element={<ProtectedRoute><Newsletter /></ProtectedRoute>} />
         <Route path="/report" element={<ProtectedRoute requiredPermission="Reports"><Report /></ProtectedRoute>} />
          <Route path="/ham" element={<ProtectedRoute><HamPage/></ProtectedRoute>} />
           <Route path="/mom" element={<ProtectedRoute><MomPage/></ProtectedRoute>} />

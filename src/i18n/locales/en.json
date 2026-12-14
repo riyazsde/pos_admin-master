@@ -47,6 +47,7 @@
     "dashboard": "Dashboard",
     "clients": "Clients",
     "subscriptions": "Subscriptions",
+    "newsletter": "Newsletter",
     "reports": "Reports",
     "ham": "HAM",
     "momDevice": "MDM Device",
@@ -55,6 +56,43 @@
     "posDevice": "POS Device",
     "settings": "Settings",
     "signOut": "Sign out"
+  },
+
+  "newsletterAdmin": {
+    "title": "Newsletter Subscribers",
+    "subtitle": "Manage website newsletter subscriptions.",
+    "subscriberCount": "{{count}} subscribers",
+    "filterLabel": "Filter subscribers by status",
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "searchPlaceholder": "Search email address",
+    "email": "Email",
+    "status": "Status",
+    "actions": "Actions",
+    "active": "Active",
+    "inactive": "Inactive",
+    "loading": "Loading subscribers…",
+    "empty": "No subscribers found.",
+    "loadFailed": "Failed to load newsletter subscribers.",
+    "invalidSubscriber": "This subscriber record is missing a valid ID or email.",
+    "detailsFailed": "Failed to load subscriber details.",
+    "emailRequired": "Enter an email address.",
+    "edit": "Edit",
+    "editTitle": "Edit subscriber",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activated": "Subscription reactivated.",
+    "deactivated": "Subscription deactivated.",
+    "updateSuccess": "Subscriber updated successfully.",
+    "updateFailed": "Failed to update subscriber.",
+    "delete": "Delete",
+    "deleteTitle": "Delete subscriber permanently?",
+    "deleteConfirm": "This will permanently remove {{email}} from the newsletter list.",
+    "deleteSuccess": "Subscriber deleted.",
+    "deleteFailed": "Failed to delete subscriber."
   },
 
   "signIn": {

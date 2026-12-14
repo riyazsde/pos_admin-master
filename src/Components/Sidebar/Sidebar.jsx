@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, Activity, MonitorSmartphone } from 'lucide-react';
+import { BarChart3, Activity, MonitorSmartphone, Mail } from 'lucide-react';
 
 import logo from '../../assets/LOGOPlande.svg';
 import SignOutModal from './SignOutModal';
@@ -24,6 +24,7 @@ const CHILDREN_MAP = {
   '/Dashboard': [],
   '/clients': ['/client-details', '/create-clients', '/renew-management'],
   '/subscription-list': ['/create-subscription', '/subscription-plans'],
+  '/newsletter': [],
   '/report': [],
   '/ham': [],
   '/mom': [],
@@ -61,6 +62,7 @@ export default function Sidebar() {
   const navItems = [
     { icon: image2, label: t('nav.clients'), route: '/clients' },
     { icon: image3, label: t('nav.subscriptions'), route: '/subscription-list' },
+    { icon: Mail, label: t('nav.newsletter'), route: '/newsletter', isLucide: true },
     { icon: BarChart3, label: t('nav.reports'), route: '/report', isLucide: true },
     { icon: Activity, label: t('nav.ham'), route: '/ham', isLucide: true },
     { icon: MonitorSmartphone, label: t('nav.momDevice'), route: '/mom', isLucide: true },

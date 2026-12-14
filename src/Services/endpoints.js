@@ -52,6 +52,15 @@ export const ENDPOINTS = {
       GET_ALL: '/api/v1/admin/language/getall',
     },
 
+    NEWSLETTER: {
+      CREATE: '/api/v1/admin/newsletter/create',
+      GET_ALL: '/api/v1/admin/newsletter/getall',
+      GET_BY_ID: (id) => `/api/v1/admin/newsletter/getbyid/${id}`,
+      GET_BY_AUTH: '/api/v1/admin/newsletter/getbyauth',
+      UPDATE: '/api/v1/admin/newsletter/update',
+      DELETE: (id) => `/api/v1/admin/newsletter/delete/${id}`,
+    },
+
     SUBADMIN: {
       GET_ALL: '/api/v1/admin/subadmin/getall',
       GET_BY_AUTH: '/api/v1/admin/subadmin/getbyauth',

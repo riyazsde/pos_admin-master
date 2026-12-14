@@ -47,6 +47,7 @@
     "dashboard": "Tableau de bord",
     "clients": "Clients",
     "subscriptions": "Abonnements",
+    "newsletter": "Newsletter",
     "reports": "Rapports",
     "ham": "HAM",
     "momDevice": "Appareil MDM",
@@ -55,6 +56,43 @@
     "posDevice": "Appareil POS",
     "settings": "Paramètres",
     "signOut": "Se déconnecter"
+  },
+
+  "newsletterAdmin": {
+    "title": "Abonnés à la newsletter",
+    "subtitle": "Gérez les abonnements à la newsletter du site.",
+    "subscriberCount": "{{count}} abonnés",
+    "filterLabel": "Filtrer les abonnés par statut",
+    "filters": {
+      "all": "Tous",
+      "active": "Actifs",
+      "inactive": "Inactifs"
+    },
+    "searchPlaceholder": "Rechercher une adresse e-mail",
+    "email": "E-mail",
+    "status": "Statut",
+    "actions": "Actions",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "loading": "Chargement des abonnés…",
+    "empty": "Aucun abonné trouvé.",
+    "loadFailed": "Impossible de charger les abonnés à la newsletter.",
+    "invalidSubscriber": "Cet abonné n'a pas d'identifiant ou d'e-mail valide.",
+    "detailsFailed": "Impossible de charger les détails de l'abonné.",
+    "emailRequired": "Saisissez une adresse e-mail.",
+    "edit": "Modifier",
+    "editTitle": "Modifier l'abonné",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "activated": "Abonnement réactivé.",
+    "deactivated": "Abonnement désactivé.",
+    "updateSuccess": "Abonné modifié avec succès.",
+    "updateFailed": "Impossible de modifier l'abonné.",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer définitivement l'abonné ?",
+    "deleteConfirm": "{{email}} sera définitivement supprimé de la liste de diffusion.",
+    "deleteSuccess": "Abonné supprimé.",
+    "deleteFailed": "Impossible de supprimer l'abonné."
   },
 
   "signIn": {

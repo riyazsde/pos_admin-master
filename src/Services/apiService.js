@@ -1833,3 +1833,74 @@ export const paymentOptionService = {
     return data?.data || null;
   },
 };
+
+/* ------------------------------------------------------------------ */
+/*  NEWSLETTER                                                        */
+/* ------------------------------------------------------------------ */
+export const newsletterService = {
+  subscribe: async (email) => {
+    const response = await apiClient.post(ENDPOINTS.ADMIN.NEWSLETTER.CREATE, {
+      Email: email,
+    });
+    const payload = response.data;
+    if (payload?.success === false) {
+      throw new Error(payload?.message || 'Failed to subscribe');
+    }
+    return payload?.data ?? payload;
+  },
+
+  getAll: async (status = 'all') => {
+    const response = await apiClient.get(ENDPOINTS.ADMIN.NEWSLETTER.GET_ALL, {
+      params: { status },
+    });
+    const payload = response.data;
+    if (payload?.success === false) {
+      throw new Error(payload?.message || 'Failed to load newsletter subscribers');
+    }
+    return payload;
+  },
+
+  getById: async (id) => {
+    const response = await apiClient.get(
+      ENDPOINTS.ADMIN.NEWSLETTER.GET_BY_ID(id)
+    );
+    const payload = response.data;
+    if (payload?.success === false) {
+      throw new Error(payload?.message || 'Failed to load newsletter subscriber');
+    }
+    return payload?.data ?? payload;
+  },
+
+  getByAuth: async () => {
+    const response = await apiClient.get(ENDPOINTS.ADMIN.NEWSLETTER.GET_BY_AUTH);
+    const payload = response.data;
+    if (payload?.success === false) {
+      throw new Error(payload?.message || 'Failed to load your subscriptions');
+    }
+    return payload?.data ?? payload;
+  },
+
+  update: async ({ id, Email, Status }) => {
+    const response = await apiClient.put(ENDPOINTS.ADMIN.NEWSLETTER.UPDATE, {
+      id,
+      Email,
+      Status,
+    });
+    const payload = response.data;
+    if (payload?.success === false) {
+      throw new Error(payload?.message || 'Failed to update newsletter subscriber');
+    }
+    return payload?.data ?? payload;
+  },
+
+  remove: async (id) => {
+    const response = await apiClient.delete(
+      ENDPOINTS.ADMIN.NEWSLETTER.DELETE(id)
+    );
+    const payload = response.data;
+    if (payload?.success === false) {
+      throw new Error(payload?.message || 'Failed to delete newsletter subscriber');
+    }
+    return payload?.data ?? payload;
+  },
+};
