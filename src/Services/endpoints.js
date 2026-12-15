@@ -177,6 +177,11 @@ export const ENDPOINTS = {
       DELETE: (id) => `/api/v1/admin/payment_options/delete/${id}`,
     },
 
+    PAYMENT_GATEWAYS: {
+      SAVE_CONNECTOR: (restaurantId, country, provider, environment) =>
+        `/api/v1/payments/gateways/restaurants/${restaurantId}/${country}/${provider}/${environment}/connector`,
+    },
+
     // NEW — Employees
     USER: {
       EMPLOYEES_BY_CLIENT: (clientId) =>

@@ -20,6 +20,7 @@ import Performance from './Performance';
 import RenewalPopupModal from './RenewalPopupModal';
 import ResetPasswordModal from './ResetPasswordModal';
 import ViewEmployeesModal from './ViewEmployeesModal';
+import PaymentConnectors from './PaymentConnectors';
 
 // Service
 import { clientService, employeeService } from '../../Services/apiService';
@@ -279,19 +280,23 @@ const ClientDetails = () => {
       </h1>
 
       {/* Tabs */}
-      <div className="relative w-full max-w-[300px] sm:w-[254px]">
-        <div className="flex gap-8 sm:gap-8 pb-2 justify-start sm:justify-between">
+      <div className="relative w-full max-w-[520px]">
+        <div className="grid grid-cols-3 pb-2">
           {[
             { key: 'about', label: t('clientDetails.about', 'About') },
             {
               key: 'performance',
               label: t('clientDetails.performance', 'Performance'),
             },
+            {
+              key: 'payment-connectors',
+              label: 'Payment Connectors',
+            },
           ].map(({ key, label }) => (
             <div
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`cursor-pointer text-lg sm:text-[20px] capitalize ${
+              className={`cursor-pointer whitespace-nowrap text-center text-sm sm:text-[17px] capitalize ${
                 activeTab === key
                   ? 'font-bold text-black'
                   : 'text-gray-600 font-medium'
@@ -302,17 +307,17 @@ const ClientDetails = () => {
           ))}
         </div>
 
-        <div className="h-[4px] w-full sm:w-[254px] bg-gray-400 relative rounded-full overflow-hidden">
+        <div className="h-[4px] w-full bg-gray-400 relative rounded-full overflow-hidden">
           <div
             className="h-full absolute top-0 left-0 bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] transition-all duration-300"
             style={{
-              width: window.innerWidth < 640 ? '50%' : '30%',
+              width: '33.333%',
               transform:
                 activeTab === 'about'
                   ? 'translateX(0%)'
-                  : window.innerWidth < 640
+                  : activeTab === 'performance'
                   ? 'translateX(100%)'
-                  : 'translateX(232%)',
+                  : 'translateX(200%)',
             }}
           ></div>
         </div>
@@ -474,6 +479,13 @@ const ClientDetails = () => {
       {/* Performance tab */}
       {activeTab === 'performance' && (
         <Performance clientId={clientId} restaurantId={restaurantUserId} />
+      )}
+
+      {activeTab === 'payment-connectors' && (
+        <PaymentConnectors
+          restaurantId={restaurantUserId}
+          restaurantName={businessName}
+        />
       )}
 
       {/* Modals */}
