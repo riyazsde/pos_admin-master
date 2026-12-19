@@ -1773,40 +1773,6 @@ export const currencyService = {
 };
 
 /* ------------------------------------------------------------------ */
-/*  PAYMENT GATEWAY CONNECTORS                                        */
-/* ------------------------------------------------------------------ */
-export const paymentGatewayService = {
-  saveConnector: async ({
-    restaurantId,
-    country,
-    provider,
-    environment,
-    merchantAccountId,
-    connectorUrl,
-    connectorToken,
-  }) => {
-    const response = await apiClient.put(
-      ENDPOINTS.ADMIN.PAYMENT_GATEWAYS.SAVE_CONNECTOR(
-        restaurantId,
-        country,
-        provider,
-        environment
-      ),
-      {
-        merchant_account_id: merchantAccountId,
-        connector_url: connectorUrl,
-        connector_token: connectorToken,
-      }
-    );
-    const payload = response.data;
-    if (payload?.success === false) {
-      throw new Error(payload?.message || 'Failed to save payment connector');
-    }
-    return payload;
-  },
-};
-
-/* ------------------------------------------------------------------ */
 /*  PAYMENT OPTIONS                                                    */
 /* ------------------------------------------------------------------ */
 export const paymentOptionService = {

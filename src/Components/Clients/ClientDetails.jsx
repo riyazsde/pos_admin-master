@@ -20,7 +20,6 @@ import Performance from './Performance';
 import RenewalPopupModal from './RenewalPopupModal';
 import ResetPasswordModal from './ResetPasswordModal';
 import ViewEmployeesModal from './ViewEmployeesModal';
-import PaymentConnectors from './PaymentConnectors';
 
 // Service
 import { clientService, employeeService } from '../../Services/apiService';
@@ -281,16 +280,12 @@ const ClientDetails = () => {
 
       {/* Tabs */}
       <div className="relative w-full max-w-[520px]">
-        <div className="grid grid-cols-3 pb-2">
+        <div className="grid grid-cols-2 pb-2">
           {[
             { key: 'about', label: t('clientDetails.about', 'About') },
             {
               key: 'performance',
               label: t('clientDetails.performance', 'Performance'),
-            },
-            {
-              key: 'payment-connectors',
-              label: 'Payment Connectors',
             },
           ].map(({ key, label }) => (
             <div
@@ -311,13 +306,11 @@ const ClientDetails = () => {
           <div
             className="h-full absolute top-0 left-0 bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] transition-all duration-300"
             style={{
-              width: '33.333%',
+              width: '50%',
               transform:
                 activeTab === 'about'
                   ? 'translateX(0%)'
-                  : activeTab === 'performance'
-                  ? 'translateX(100%)'
-                  : 'translateX(200%)',
+                  : 'translateX(100%)',
             }}
           ></div>
         </div>
@@ -479,13 +472,6 @@ const ClientDetails = () => {
       {/* Performance tab */}
       {activeTab === 'performance' && (
         <Performance clientId={clientId} restaurantId={restaurantUserId} />
-      )}
-
-      {activeTab === 'payment-connectors' && (
-        <PaymentConnectors
-          restaurantId={restaurantUserId}
-          restaurantName={businessName}
-        />
       )}
 
       {/* Modals */}

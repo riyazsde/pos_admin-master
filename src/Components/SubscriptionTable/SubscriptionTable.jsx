@@ -4,7 +4,16 @@ import React, { useState, useEffect } from 'react';
 import withAdminLayout from '../../Views/AdminPanel/withAdminLayout';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Loader2, Package, ArrowLeft, Plus } from 'lucide-react';
+import {
+  Loader2,
+  Package,
+  ArrowLeft,
+  Plus,
+  ChevronsLeft,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsRight,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import SubscriptionPlans from '../SubscriptionTable/SubscriptionPlans';
@@ -19,11 +28,13 @@ import {
 } from '../../Store/Features/subscriptions/subscriptionsSlice';
 import { subscriptionService } from '../../Services/apiService';
 
+const HISTORY_PAGE_SIZE = 10;
+
 // ---------------------------------------------------------------------------
 // Table Row (unchanged)
 // ---------------------------------------------------------------------------
-const TableRow = ({ sub, index, onViewMore, t, i18n }) => {
-  const id = String(index + 1).padStart(2, '0');
+const TableRow = ({ sub, index, page, onViewMore, t, i18n }) => {
+  const id = String((page - 1) * HISTORY_PAGE_SIZE + index + 1).padStart(2, '0');
   const plan = sub.Plan || {};
 
   const formatDate = (iso) => {
@@ -99,6 +110,7 @@ const SubscriptionTable = () => {
   const [currentView, setCurrentView] = useState('list');
   const [selectedSubscriptionId, setSelectedSubscriptionId] = useState(null);
   const [editingPlan, setEditingPlan] = useState(null);
+  const [page, setPage] = useState(1);
 
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -115,16 +127,21 @@ const SubscriptionTable = () => {
   );
   const subscriptionDetails = selectedSubscription;
 
-  // ✅ REMOVE the hasFetched guard so we refetch on every mount / view switch
   useEffect(() => {
-    if (currentView !== 'list') return; // only fetch when we're on the list view
+    if (currentView !== 'list') return;
 
+    let cancelled = false;
     const fetchHistory = async () => {
       dispatch(setSubscriptionHistoryLoading(true));
       try {
-        const result = await subscriptionService.getSubscriptionHistory(1, 10, 'all');
-        dispatch(setSubscriptionHistoryData(result));
+        const result = await subscriptionService.getSubscriptionHistory(
+          page,
+          HISTORY_PAGE_SIZE,
+          'all'
+        );
+        if (!cancelled) dispatch(setSubscriptionHistoryData(result));
       } catch (err) {
+        if (cancelled) return;
         console.error('Subscription history fetch error:', err);
         dispatch(setSubscriptionHistoryLoading(false));
         toast.error(t('subscriptions.loadFailed'), {
@@ -135,7 +152,10 @@ const SubscriptionTable = () => {
     };
 
     fetchHistory();
-  }, [dispatch, t, currentView]);
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, t, currentView, page]);
 
   const handleViewMore = (subscription) => {
     if (
@@ -207,7 +227,15 @@ const SubscriptionTable = () => {
   // View: LIST
   // ---------------------------------------------------------------------
   const isEmpty = subscriptionHistory.length === 0;
-  const totalCount = subscriptionHistoryPagination?.total || 0;
+  const totalCount = subscriptionHistoryPagination?.total ?? 0;
+  const totalPages = Math.max(
+    subscriptionHistoryPagination?.pages ??
+      Math.ceil(totalCount / HISTORY_PAGE_SIZE),
+    1
+  );
+  const currentPage = subscriptionHistoryPagination?.page ?? page;
+  const firstItem = totalCount === 0 ? 0 : (currentPage - 1) * HISTORY_PAGE_SIZE + 1;
+  const lastItem = Math.min(currentPage * HISTORY_PAGE_SIZE, totalCount);
 
   return (
     <div className="p-4 lg:p-6 bg-gray-50 min-h-screen font-poppins">
@@ -281,11 +309,23 @@ const SubscriptionTable = () => {
           </div>
         ) : (
           <div className="flex flex-col">
+            {!isEmpty && (
+              <div className="hidden lg:grid grid-cols-12 items-center w-full bg-gray-100 border-b border-gray-200 px-4 xl:px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <div className="col-span-1">#</div>
+                <div className="col-span-3">{t('subscriptions.table.businessName')}</div>
+                <div className="col-span-2">{t('subscriptions.table.planPurchased')}</div>
+                <div className="col-span-2">{t('subscriptions.table.renewalDate')}</div>
+                <div className="col-span-2">{t('subscriptions.table.transactionId')}</div>
+                <div className="col-span-1">{t('subscriptions.table.payment')}</div>
+                <div className="col-span-1 text-right">{t('subscriptions.table.action')}</div>
+              </div>
+            )}
             {subscriptionHistory.map((sub, index) => (
               <TableRow
                 key={sub.Subscription_id || index}
                 sub={sub}
                 index={index}
+                page={currentPage}
                 t={t}
                 i18n={i18n}
                 onViewMore={handleViewMore}
@@ -294,6 +334,62 @@ const SubscriptionTable = () => {
           </div>
         )}
       </div>
+
+      {!isEmpty && totalPages > 1 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 text-xs text-gray-500">
+          <span>
+            {t('subscriptions.pagination.showing', {
+              start: firstItem,
+              end: lastItem,
+              total: totalCount,
+            })}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setPage(1)}
+              disabled={currentPage <= 1 || historyLoading}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white"
+              aria-label={t('subscriptions.pagination.firstPage')}
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={currentPage <= 1 || historyLoading}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white"
+              aria-label={t('subscriptions.pagination.previousPage')}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2">
+              {t('subscriptions.pagination.page', {
+                page: currentPage,
+                pages: totalPages,
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              disabled={currentPage >= totalPages || historyLoading}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white"
+              aria-label={t('subscriptions.pagination.nextPage')}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage(totalPages)}
+              disabled={currentPage >= totalPages || historyLoading}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white"
+              aria-label={t('subscriptions.pagination.lastPage')}
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
